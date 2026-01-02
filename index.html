@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MHB Agency - Dijital Performans Hesaplayıcı</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React ve ReactDOM (Production) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (JSX Derleyicisi) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;900&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .animate-fade-in { animation: fadeIn 1s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .mobile-glass {
+            background: rgba(10, 10, 20, 0.98);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #05080f; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+        
+        /* Input number oklarını gizle */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* ÖZEL SLIDER BUTONU (SİYAH) */
+        .slider-thumb-black::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #000000; /* SİYAH RENK */
+            cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.4); /* Beyaz kontür */
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            margin-top: -2px; /* Ortalamak için ince ayar */
+        }
+        
+        .slider-thumb-black::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #000000; /* SİYAH RENK */
+            cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.4);
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body class="bg-[#05080f] text-white selection:bg-blue-500/30 min-h-screen">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Global scope React destructuring
+        const { useState, useEffect, useCallback } = React;
+
+        // --- TEMEL BİLEŞENLER ---
+        const IconBase = ({ children, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        // --- İKON TANIMLARI ---
+        const Laptop = ({ className }) => <IconBase className={className}><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" /></IconBase>;
+        const FileCode = ({ className }) => <IconBase className={className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></IconBase>;
+        const Languages = ({ className }) => <IconBase className={className}><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></IconBase>;
+        const Camera = ({ className }) => <IconBase className={className}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></IconBase>;
+        const Film = ({ className }) => <IconBase className={className}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></IconBase>;
+        const ImageIcon = ({ className }) => <IconBase className={className}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></IconBase>;
+        const Smartphone = ({ className }) => <IconBase className={className}><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></IconBase>;
+        const Aperture = ({ className }) => <IconBase className={className}><circle cx="12" cy="12" r="10"/><path d="m14.31 8 5.74 9.94"/><path d="M9.69 8h11.48"/><path d="m7.38 12 5.74-9.94"/><path d="M9.69 16 3.95 6.06"/><path d="M14.31 16H2.83"/><path d="m16.62 12-5.74 9.94"/></IconBase>;
+        const Clapperboard = ({ className }) => <IconBase className={className}><path d="M20.2 6 3 11l-.9-2.4c-.5-1.1.2-2.4 1.3-2.9l13.2-4.8c1.1-.5 2.4.2 2.9 1.3l.7 1.9Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></IconBase>;
+        const Users = ({ className }) => <IconBase className={className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></IconBase>;
+        const Target = ({ className }) => <IconBase className={className}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></IconBase>;
+        const Wallet = ({ className }) => <IconBase className={className}><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></IconBase>;
+        const Layers = ({ className }) => <IconBase className={className}><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></IconBase>;
+        const Receipt = ({ className }) => <IconBase className={className}><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17V7"/></IconBase>;
+        const Gift = ({ className }) => <IconBase className={className}><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></IconBase>;
+        const ArrowRight = ({ className }) => <IconBase className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconBase>;
+        const CheckCircle = ({ className }) => <IconBase className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconBase>;
+        const CalendarClock = ({ className }) => <IconBase className={className}><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M21 12h-3.5"/><circle cx="18" cy="18" r="4"/><path d="M18 16v2l1.5 1.5"/></IconBase>;
+        const Zap = ({ className }) => <IconBase className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconBase>;
+        const RefreshCw = ({ className }) => <IconBase className={className}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></IconBase>;
+
+        const BrandIcons = {
+            Meta: <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>,
+            Google: <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12.5S6.42 23 12.1 23c5.83 0 9.72-4.1 9.72-9.9 0-.66-.05-1.32-.17-1.99z"/></svg>,
+            TikTok: <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>,
+            YouTube: <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M21.58 5.4a2.72 2.72 0 0 0-1.91-1.93C18 3 12 3 12 3s-6 0-7.67.47a2.72 2.72 0 0 0-1.91 1.93C2 7.1 2 12 2 12s0 4.9.42 6.6a2.72 2.72 0 0 0 1.91 1.93C6 21 12 21 12 21s6 0 7.67-.47a2.72 2.72 0 0 0 1.91-1.93C22 16.9 22 12 22 12s0-4.9-.42-6.6zM10 15V9l5.2 3-5.2 3z"/></svg>,
+            Yandex: <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M11.5 22V12h-8V9h5V2h3v7.05L17.5 2H21l-7.5 9v11h-2Z"/></svg>,
+            LinkedIn: <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>,
+        };
+
+        const platformBrandColors = {
+            'Meta': 'bg-[#1877F2] border-[#1877F2] text-white shadow-[#1877F2]/20',
+            'Google': 'bg-[#4285F4] border-[#4285F4] text-white shadow-[#4285F4]/20',
+            'TikTok': 'bg-[#000000] border-gray-700 text-white shadow-white/5',
+            'YouTube': 'bg-[#FF0000] border-[#FF0000] text-white shadow-[#FF0000]/20',
+            'Yandex': 'bg-[#FC3F1D] border-[#FC3F1D] text-white shadow-[#FC3F1D]/20',
+            'LinkedIn': 'bg-[#0A66C2] border-[#0A66C2] text-white shadow-[#0A66C2]/20',
+        };
+
+        // --- ANA BİLEŞEN ---
+        const PriceRobot = () => {
+            const [web, setWeb] = useState({ enabled: true, pages: 0, languages: 0 });
+            const [smm, setSmm] = useState({ enabled: false, reels: 4, posts: 8, stories: 15, isPro: false, isExternalPro: false, isManaged: false });
+            const [ads, setAds] = useState({ enabled: false, budget: 200000, platforms: [] });
+            
+            const [summary, setSummary] = useState({ 
+                oneTimeWeb: 0, oneTimeAdsSetup: 0, oneTimeTotal: 0, oneTimeDiscount: 0, oneTimeNet: 0,
+                monthlySmm: 0, monthlyAdsMgmt: 0, monthlyTotal: 0, monthlyDiscount: 0, monthlyNet: 0,
+                payNowGross: 0, payNowNet: 0, payLaterGross: 0, payLater: 0, isDiscountApplied: false
+            });
+
+            const calculate = useCallback(() => {
+                let wTotal = 0;
+                if (web.enabled) {
+                    const BASE = 150000;
+                    const PAGE_PRICE = 20000;
+                    const LANG_PRICE = 5000;
+                    wTotal = BASE + (web.pages * PAGE_PRICE) + ((web.pages + 1) * web.languages * LANG_PRICE);
+                }
+
+                let adsSetup = 0;
+                if (ads.enabled) {
+                    adsSetup = ads.platforms.length * 50000;
+                }
+
+                const totalOneTime = wTotal + adsSetup;
+
+                let sTotal = 0;
+                if (smm.enabled) {
+                    let REEL_P = 25000;
+                    if (smm.isExternalPro) REEL_P = 100000;
+                    else if (smm.isPro) REEL_P = 50000;
+
+                    const POST_P = 5000;
+                    const STORY_P = 2000;
+                    const MGMT_P = 50000;
+
+                    sTotal = (smm.reels * REEL_P) + (smm.posts * POST_P) + (smm.stories * STORY_P);
+                    if (smm.isManaged) sTotal += MGMT_P;
+                }
+
+                let adsMgmt = 0;
+                if (ads.enabled) {
+                    if (ads.budget <= 250000) adsMgmt = 100000;
+                    else if (ads.budget <= 750000) adsMgmt = 200000;
+                    else if (ads.budget <= 1500000) adsMgmt = 300000;
+                    else adsMgmt = ads.budget * 0.20;
+                }
+
+                const totalMonthly = sTotal + adsMgmt;
+
+                const itemsCount = [web.enabled, smm.enabled, ads.enabled].filter(Boolean).length;
+                const isDiscount = itemsCount === 3;
+                
+                const discOneTime = isDiscount ? totalOneTime * 0.20 : 0;
+                const discMonthly = isDiscount ? totalMonthly * 0.20 : 0;
+
+                const oneTimeNet = totalOneTime - discOneTime;
+                const monthlyNet = totalMonthly - discMonthly;
+
+                const payNowGross = totalOneTime + totalMonthly;
+                const payNowNet = oneTimeNet + monthlyNet;
+                const payLater = monthlyNet;
+                const payLaterGross = totalMonthly;
+
+                setSummary({
+                    oneTimeWeb: wTotal, oneTimeAdsSetup: adsSetup, oneTimeTotal: totalOneTime, oneTimeDiscount: discOneTime, oneTimeNet: oneTimeNet,
+                    monthlySmm: sTotal, monthlyAdsMgmt: adsMgmt, monthlyTotal: totalMonthly, monthlyDiscount: discMonthly, monthlyNet: monthlyNet,
+                    payNowGross: payNowGross, payNowNet: payNowNet, payLater: payLater, payLaterGross: payLaterGross, isDiscountApplied: isDiscount
+                });
+
+            }, [web, smm, ads]);
+
+            useEffect(() => { calculate(); }, [calculate]);
+
+            const format = (v) => v.toLocaleString('tr-TR') + ' ₸';
+
+            const togglePlatform = (p) => {
+                setAds(prev => ({
+                    ...prev,
+                    platforms: prev.platforms.includes(p) ? prev.platforms.filter(x => x !== p) : [...prev.platforms, p]
+                }));
+            };
+
+            const handleSendOffer = () => {
+                const payNowStr = summary.payNowNet.toLocaleString('tr-TR') + ' ₸';
+                const payLaterStr = summary.payLater.toLocaleString('tr-TR') + ' ₸';
+                
+                let smmDetail = "Yok";
+                if (smm.enabled) {
+                    if (smm.isExternalPro) smmDetail = "Var (Film Ekibi - 100k)";
+                    else if (smm.isPro) smmDetail = "Var (Pro Ekipman - 50k)";
+                    else smmDetail = "Var (Standart)";
+                }
+
+                const msg = encodeURIComponent(`Merhaba, web sitenizdeki akıllı robottan bir paket oluşturdum.\n\nÖzet:\n- Web: ${web.enabled ? 'Var' : 'Yok'}\n- SMM: ${smmDetail}\n- Ads: ${ads.enabled ? 'Var' : 'Yok'}\n\nMALİYET PLANI:\n🚀 Başlangıçta Ödenecek: ${payNowStr}\n🔄 Sonraki Aylar (Aylık): ${payLaterStr}\n\nDetayları görüşmek istiyorum.`);
+                window.open(`https://wa.me/77071116738?text=${msg}`, '_blank');
+            };
+
+            return (
+                <div className="grid lg:grid-cols-12 gap-8 max-w-7xl mx-auto pb-48 lg:pb-0">
+                    <div className="lg:col-span-8 space-y-6">
+                        {/* WEB MODULE */}
+                        <div className={`bg-gray-800/50 backdrop-blur-sm border rounded-2xl overflow-hidden transition-all duration-700 ${web.enabled ? 'border-blue-500 shadow-lg shadow-blue-500/10' : 'border-gray-700 hover:border-gray-600'}`}>
+                            <div className={`p-6 flex items-center justify-between cursor-pointer transition-colors duration-700 ${web.enabled ? 'bg-blue-900/20' : 'bg-transparent'}`} onClick={() => setWeb(prev => ({...prev, enabled: !prev.enabled}))}>
+                                <div className="flex items-center gap-4">
+                                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center text-xl transition-colors duration-700 ${web.enabled ? 'bg-blue-600 text-white' : 'bg-blue-900/30 text-blue-400'}`}>
+                                        <Laptop className="w-6 h-6" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-bold text-white font-sans flex items-center gap-2">Web Tasarım Hizmeti</h3>
+                                        <p className="text-xs text-gray-400">Landing Page, Kurumsal Site, Çok Dilli Yapı</p>
+                                    </div>
+                                </div>
+                                <div className={`relative inline-block w-12 h-6 align-middle select-none transition duration-700 pointer-events-none`}>
+                                    <div className={`block overflow-hidden h-6 rounded-full border border-gray-600 transition-colors duration-700 ${web.enabled ? 'bg-blue-600' : 'bg-gray-700'}`}></div>
+                                    <div className={`absolute block w-4 h-4 rounded-full bg-white top-1 transition-all duration-700 ${web.enabled ? 'right-1' : 'left-1'}`}></div>
+                                </div>
+                            </div>
+                            <div className="transition-all duration-1000 ease-in-out bg-gray-900/30 overflow-hidden" style={{ maxHeight: web.enabled ? '1000px' : '0' }}>
+                                <div className="p-8 border-t border-gray-700 grid md:grid-cols-2 gap-10">
+                                    <div>
+                                        <label className="flex justify-between items-center text-sm font-bold text-gray-300 mb-3">
+                                            <span className="flex items-center gap-2"><FileCode className="w-4 h-4 text-blue-400" /> Ekstra Sayfa</span>
+                                            <span className="text-blue-400 font-bold bg-blue-500/10 px-2 py-0.5 rounded text-xs">{web.pages === 0 ? "Yok" : `+${web.pages}`}</span>
+                                        </label>
+                                        <input type="range" min="0" max="25" value={web.pages} onChange={(e) => setWeb({...web, pages: parseInt(e.target.value)})} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-blue-500" />
+                                        <p className="text-[10px] text-gray-500 mt-2">Standart 1 Landing Page fiyata dahildir.</p>
+                                    </div>
+                                    <div>
+                                        <label className="flex justify-between items-center text-sm font-bold text-gray-300 mb-3">
+                                            <span className="flex items-center gap-2"><Languages className="w-4 h-4 text-purple-400" /> Ekstra Dil</span>
+                                            <span className="text-purple-400 font-bold bg-purple-500/10 px-2 py-0.5 rounded text-xs">{web.languages === 0 ? "Yok" : `+${web.languages}`}</span>
+                                        </label>
+                                        <input type="range" min="0" max="5" value={web.languages} onChange={(e) => setWeb({...web, languages: parseInt(e.target.value)})} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500" />
+                                        <p className="text-[10px] text-gray-500 mt-2">Her dil için tüm sayfalar çevrilir.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* SMM MODULE */}
+                        <div className={`bg-gray-800/50 backdrop-blur-sm border rounded-2xl overflow-hidden transition-all duration-700 ${smm.enabled ? 'border-purple-500 shadow-lg shadow-purple-500/10' : 'border-gray-700 hover:border-gray-600'}`}>
+                            <div className={`p-6 flex items-center justify-between cursor-pointer transition-colors duration-700 ${smm.enabled ? 'bg-purple-900/20' : 'bg-transparent'}`} onClick={() => setSmm(prev => ({...prev, enabled: !prev.enabled}))}>
+                                <div className="flex items-center gap-4">
+                                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center text-xl transition-colors duration-700 ${smm.enabled ? 'bg-purple-600 text-white' : 'bg-purple-900/30 text-purple-400'}`}>
+                                        <Camera className="w-6 h-6" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-bold text-white font-sans flex items-center gap-2">Sosyal Medya (SMM)</h3>
+                                        <p className="text-xs text-gray-400">Reels, Post, Story ve Yönetim</p>
+                                    </div>
+                                </div>
+                                <div className={`relative inline-block w-12 h-6 align-middle select-none transition duration-700 pointer-events-none`}>
+                                    <div className={`block overflow-hidden h-6 rounded-full border border-gray-600 transition-colors duration-700 ${smm.enabled ? 'bg-purple-600' : 'bg-gray-700'}`}></div>
+                                    <div className={`absolute block w-4 h-4 rounded-full bg-white top-1 transition-all duration-700 ${smm.enabled ? 'right-1' : 'left-1'}`}></div>
+                                </div>
+                            </div>
+                            <div className="transition-all duration-1000 ease-in-out bg-gray-900/30 overflow-hidden" style={{ maxHeight: smm.enabled ? '1200px' : '0' }}>
+                                <div className="p-8 border-t border-gray-700 space-y-8">
+                                    <div className="grid md:grid-cols-3 gap-6">
+                                        <div>
+                                            <label className="flex justify-between items-center text-sm font-bold text-gray-300 mb-3">
+                                                <span className="flex items-center gap-2"><Film className="w-4 h-4 text-purple-400" /> Reels</span> 
+                                                <span className="text-purple-400 font-bold bg-purple-500/10 px-2 py-0.5 rounded text-xs">{smm.reels}</span>
+                                            </label>
+                                            <input type="range" min="0" max="20" value={smm.reels} onChange={(e) => setSmm({...smm, reels: parseInt(e.target.value)})} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500" />
+                                        </div>
+                                        <div>
+                                            <label className="flex justify-between items-center text-sm font-bold text-gray-300 mb-3">
+                                                <span className="flex items-center gap-2"><ImageIcon className="w-4 h-4 text-purple-400" /> Post</span>
+                                                <span className="text-purple-400 font-bold bg-purple-500/10 px-2 py-0.5 rounded text-xs">{smm.posts}</span>
+                                            </label>
+                                            <input type="range" min="0" max="20" value={smm.posts} onChange={(e) => setSmm({...smm, posts: parseInt(e.target.value)})} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500" />
+                                        </div>
+                                        <div>
+                                            <label className="flex justify-between items-center text-sm font-bold text-gray-300 mb-3">
+                                                <span className="flex items-center gap-2"><Smartphone className="w-4 h-4 text-purple-400" /> Story</span>
+                                                <span className="text-purple-400 font-bold bg-purple-500/10 px-2 py-0.5 rounded text-xs">{smm.stories}</span>
+                                            </label>
+                                            <input type="range" min="0" max="60" value={smm.stories} onChange={(e) => setSmm({...smm, stories: parseInt(e.target.value)})} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500" />
+                                        </div>
+                                    </div>
+                                    <div className="grid md:grid-cols-3 gap-4">
+                                        <label className={`relative flex flex-col gap-3 p-4 border rounded-xl cursor-pointer transition-all duration-500 ${smm.isPro && !smm.isExternalPro ? 'border-purple-500 bg-purple-600/10 shadow-lg shadow-purple-500/5' : 'border-gray-700 hover:bg-gray-800/50'}`}>
+                                            <input type="checkbox" checked={smm.isPro} onChange={() => setSmm({...smm, isPro: !smm.isPro, isExternalPro: false})} className="hidden" />
+                                            <div className="flex items-center justify-between">
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${smm.isPro && !smm.isExternalPro ? 'bg-purple-500 text-white' : 'bg-gray-800 text-gray-500'}`}>
+                                                    <Aperture className="w-5 h-5" />
+                                                </div>
+                                                {(smm.isPro && !smm.isExternalPro) && <CheckCircle className="w-5 h-5 text-purple-400" />}
+                                            </div>
+                                            <div>
+                                                <span className="block font-bold text-gray-200 text-sm">Pro Ekipman</span>
+                                                <span className="text-[10px] text-gray-400">Bizim Ekipman (Reels: 50k ₸)</span>
+                                            </div>
+                                        </label>
+                                        <label className={`relative flex flex-col gap-3 p-4 border rounded-xl cursor-pointer transition-all duration-500 ${smm.isExternalPro ? 'border-pink-500 bg-pink-600/10 shadow-lg shadow-pink-500/5' : 'border-gray-700 hover:bg-gray-800/50'}`}>
+                                            <input type="checkbox" checked={smm.isExternalPro} onChange={() => setSmm({...smm, isExternalPro: !smm.isExternalPro, isPro: false})} className="hidden" />
+                                            <div className="flex items-center justify-between">
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${smm.isExternalPro ? 'bg-pink-500 text-white' : 'bg-gray-800 text-gray-500'}`}>
+                                                    <Clapperboard className="w-5 h-5" />
+                                                </div>
+                                                {smm.isExternalPro && <CheckCircle className="w-5 h-5 text-pink-400" />}
+                                            </div>
+                                            <div>
+                                                <span className="block font-bold text-gray-200 text-sm">Film Ekibi</span>
+                                                <span className="text-[10px] text-gray-400">Profesyonel Dış Takım (Reels: 100k ₸)</span>
+                                            </div>
+                                        </label>
+                                        <label className={`relative flex flex-col gap-3 p-4 border rounded-xl cursor-pointer transition-all duration-500 ${smm.isManaged ? 'border-blue-500 bg-blue-600/10 shadow-lg shadow-blue-500/5' : 'border-gray-700 hover:bg-gray-800/50'}`}>
+                                            <input type="checkbox" checked={smm.isManaged} onChange={() => setSmm({...smm, isManaged: !smm.isManaged})} className="hidden" />
+                                            <div className="flex items-center justify-between">
+                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${smm.isManaged ? 'bg-blue-500 text-white' : 'bg-gray-800 text-gray-500'}`}>
+                                                    <Users className="w-5 h-5" />
+                                                </div>
+                                                {smm.isManaged && <CheckCircle className="w-5 h-5 text-blue-400" />}
+                                            </div>
+                                            <div>
+                                                <span className="block font-bold text-gray-200 text-sm">Hesap Yönetimi</span>
+                                                <span className="text-[10px] text-gray-400">Paylaşım, DM & Yorum</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* ADS MODULE */}
+                        <div className={`bg-gray-800/50 backdrop-blur-sm border rounded-2xl overflow-hidden transition-all duration-700 ${ads.enabled ? 'border-yellow-500 shadow-lg shadow-yellow-500/10' : 'border-gray-700 hover:border-gray-600'}`}>
+                            <div className={`p-6 flex items-center justify-between cursor-pointer transition-colors duration-700 ${ads.enabled ? 'bg-yellow-900/20' : 'bg-transparent'}`} onClick={() => setAds(prev => ({...prev, enabled: !prev.enabled}))}>
+                                <div className="flex items-center gap-4">
+                                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center text-xl transition-colors duration-700 ${ads.enabled ? 'bg-yellow-600 text-white' : 'bg-yellow-900/30 text-yellow-400'}`}>
+                                        <Target className="w-6 h-6" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-bold text-white font-sans flex items-center gap-2">Reklam Yönetimi (ADS)</h3>
+                                        <p className="text-xs text-gray-400">Google, Meta, TikTok, Yandex, LinkedIn</p>
+                                    </div>
+                                </div>
+                                <div className={`relative inline-block w-12 h-6 align-middle select-none transition duration-700 pointer-events-none`}>
+                                    <div className={`block overflow-hidden h-6 rounded-full border border-gray-600 transition-colors duration-700 ${ads.enabled ? 'bg-yellow-600' : 'bg-gray-700'}`}></div>
+                                    <div className={`absolute block w-4 h-4 rounded-full bg-white top-1 transition-all duration-700 ${ads.enabled ? 'right-1' : 'left-1'}`}></div>
+                                </div>
+                            </div>
+                            <div className="transition-all duration-1000 ease-in-out bg-gray-900/30 overflow-hidden" style={{ maxHeight: ads.enabled ? '1000px' : '0' }}>
+                                <div className="p-8 border-t border-gray-700 space-y-8">
+                                    <div>
+                                        <label className="flex justify-between items-center text-sm font-bold text-gray-300 mb-3">
+                                            <span className="flex items-center gap-2"><Wallet className="w-4 h-4 text-yellow-400" /> Aylık Reklam Bütçeniz</span> 
+                                            <div className="flex items-center gap-2">
+                                                <input 
+                                                    type="number" 
+                                                    min="0"
+                                                    value={ads.budget} 
+                                                    onChange={(e) => setAds({...ads, budget: parseInt(e.target.value) || 0})}
+                                                    className="bg-transparent border-b border-yellow-500/50 focus:border-yellow-400 outline-none text-yellow-400 font-bold text-right w-28 appearance-none"
+                                                />
+                                                <span className="text-yellow-400 font-bold">₸</span>
+                                            </div>
+                                        </label>
+                                        <input 
+                                            type="range" 
+                                            min="50000" 
+                                            max="2000000" 
+                                            step="10000" 
+                                            value={ads.budget} 
+                                            onChange={(e) => setAds({...ads, budget: parseInt(e.target.value)})} 
+                                            className="w-full h-2 rounded-lg appearance-none cursor-pointer slider-thumb-black"
+                                            style={{
+                                                background: `linear-gradient(to right, 
+                                                    #3b82f6 0%, #3b82f6 12.5%, 
+                                                    #a855f7 12.5%, #a855f7 37.5%, 
+                                                    #eab308 37.5%, #eab308 75%, 
+                                                    #ef4444 75%, #ef4444 100%)`
+                                            }}
+                                        />
+                                        <div className="flex justify-between text-[10px] text-gray-500 mt-2 px-1 font-mono">
+                                            <span className="text-blue-400">100k ₸ Hizmet</span>
+                                            <span className="text-purple-400">200k ₸ Hizmet</span>
+                                            <span className="text-yellow-400">300k ₸ Hizmet</span>
+                                            <span className="text-red-400">%20 Hizmet</span>
+                                        </div>
+                                        <p className="text-[10px] text-gray-500 mt-2">Not: Reklam bütçesi doğrudan platformlara ödenir, ajans hizmet bedeli hariçtir.</p>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-bold text-gray-300 mb-4 flex items-center gap-2">
+                                            <Layers className="w-4 h-4 text-yellow-400" /> Reklam Hesabı Kurulumu (+50k/adet)
+                                        </label>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                            {['Meta', 'Google', 'TikTok', 'YouTube', 'Yandex', 'LinkedIn'].map(plat => {
+                                                const isSelected = ads.platforms.includes(plat);
+                                                const brandStyle = isSelected ? platformBrandColors[plat] : 'text-gray-400 border-gray-700 hover:border-gray-500 hover:bg-gray-800';
+                                                return (
+                                                    <label key={plat} className={`flex items-center gap-3 text-sm p-4 rounded-xl border cursor-pointer transition-all duration-500 shadow-md ${brandStyle}`}>
+                                                        <input type="checkbox" checked={isSelected} onChange={() => togglePlatform(plat)} className="hidden" />
+                                                        <div className="flex items-center gap-2">
+                                                            {BrandIcons[plat]}
+                                                            <span className="font-bold tracking-tight">{plat === 'Meta' ? 'Meta (IG/FB)' : plat}</span>
+                                                        </div>
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* MOBİL İÇİN BÜYÜTÜLMÜŞ & GELİŞMİŞ SABİT FİYAT ÖZETİ (YENİ) */}
+                    <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden mobile-glass border-t border-gray-800 p-6 pb-8">
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4 border-b border-gray-700/50 pb-4">
+                                <div>
+                                    <div className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1 flex items-center gap-1">
+                                        <Zap className="w-3 h-3 text-blue-400" /> İlk Ödeme (Tek)
+                                    </div>
+                                    <div className={`text-2xl font-black tracking-tight ${summary.isDiscountApplied ? 'text-green-400' : 'text-white'}`}>
+                                        {format(summary.payNowNet)}
+                                    </div>
+                                    {summary.isDiscountApplied && <div className="text-[10px] text-gray-500 line-through">{format(summary.payNowGross)}</div>}
+                                </div>
+                                <div className="text-right border-l border-gray-700/50 pl-4">
+                                    <div className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-1 flex items-center justify-end gap-1">
+                                        <RefreshCw className="w-3 h-3 text-purple-400" /> Aylık Tutar
+                                    </div>
+                                    <div className={`text-2xl font-black tracking-tight ${summary.isDiscountApplied ? 'text-green-400' : 'text-white'}`}>
+                                        {format(summary.payLater)}
+                                    </div>
+                                    {summary.isDiscountApplied ? (
+                                        <div className="text-[10px] text-gray-500 line-through">{format(summary.payLaterGross)}</div>
+                                    ) : (
+                                        <div className="text-[10px] text-gray-500">Her Ay Düzenli</div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <button onClick={handleSendOffer} className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-black py-4 rounded-xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all text-lg flex items-center justify-center gap-3">
+                                Teklifi Oluştur <ArrowRight className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* SAĞ KOLON: ÖZET (DESKTOP) */}
+                    <div className="hidden lg:block lg:col-span-4">
+                        <div className="sticky top-24 space-y-6">
+                            <div className="bg-gray-800 border border-gray-700 rounded-2xl p-7 shadow-2xl relative">
+                                <h3 className="text-xl font-black text-white mb-8 flex items-center gap-2">
+                                    <Receipt className="w-5 h-5 text-gray-500" /> Maliyet Özeti
+                                </h3>
+                                
+                                <div className="space-y-6 mb-8">
+                                    
+                                    {/* 1. GRUP: TEK SEFERLİK ÖDEMELER */}
+                                    {(web.enabled || (ads.enabled && summary.oneTimeAdsSetup > 0)) && (
+                                        <div>
+                                            <h4 className="text-xs font-bold text-blue-400 uppercase tracking-widest mb-3 flex items-center gap-2 border-b border-gray-700/50 pb-2">
+                                                <Zap className="w-3 h-3" /> Tek Seferlik Ödemeler
+                                            </h4>
+                                            <div className="space-y-2 pl-2">
+                                                {web.enabled && (
+                                                    <div className="flex justify-between text-sm items-center">
+                                                        <span className="text-gray-400">Web Tasarım</span>
+                                                        <span className="font-medium text-white">{format(summary.oneTimeWeb)}</span>
+                                                    </div>
+                                                )}
+                                                {ads.enabled && summary.oneTimeAdsSetup > 0 && (
+                                                    <div className="flex justify-between text-sm items-center">
+                                                        <span className="text-gray-400">Reklam Paneli Kurulumu</span>
+                                                        <span className="font-medium text-white">{format(summary.oneTimeAdsSetup)}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* 2. GRUP: AYLIK DÜZENLİ ÖDEMELER */}
+                                    {(smm.enabled || ads.enabled) && (
+                                        <div>
+                                            <h4 className="text-xs font-bold text-purple-400 uppercase tracking-widest mb-3 flex items-center gap-2 border-b border-gray-700/50 pb-2">
+                                                <RefreshCw className="w-3 h-3" /> Aylık Düzenli Ödemeler
+                                            </h4>
+                                            <div className="space-y-2 pl-2">
+                                                {smm.enabled && (
+                                                    <div className="flex justify-between text-sm items-center">
+                                                        <span className="text-gray-400">SMM Hizmeti</span>
+                                                        <span className="font-medium text-white">{format(summary.monthlySmm)}</span>
+                                                    </div>
+                                                )}
+                                                {ads.enabled && (
+                                                    <div className="flex justify-between text-sm items-center">
+                                                        <span className="text-gray-400">Reklam Takibi</span>
+                                                        <span className="font-medium text-white">{format(summary.monthlyAdsMgmt)}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {!web.enabled && !smm.enabled && !ads.enabled && (
+                                        <p className="text-gray-600 text-sm italic text-center py-4">Henüz bir hizmet seçmediniz.</p>
+                                    )}
+                                </div>
+
+                                {/* FİNAL FİYAT KUTUSU */}
+                                <div className="bg-gradient-to-br from-gray-900 to-black p-6 rounded-2xl border border-white/10 shadow-xl">
+                                    <div className="mb-4">
+                                        <div className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1">Şimdi Ödenecek Tutar</div>
+                                        <div className="text-xs text-gray-400 mb-2">(Kurulumlar + 1. Ay Hizmet Bedeli)</div>
+                                        
+                                        {summary.isDiscountApplied ? (
+                                            <div>
+                                                <div className="text-xl text-gray-500 line-through font-bold">{format(summary.payNowGross)}</div>
+                                                <div className="text-4xl md:text-5xl font-black text-green-400 tracking-tighter">{format(summary.payNowNet)}</div>
+                                            </div>
+                                        ) : (
+                                            <div className="text-4xl md:text-5xl font-black text-white tracking-tighter">{format(summary.payNowGross)}</div>
+                                        )}
+                                    </div>
+                                    
+                                    <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+                                        <div className="flex items-center gap-2 text-purple-400">
+                                            <CalendarClock className="w-5 h-5" />
+                                            <span className="text-xs font-bold uppercase tracking-wide">Sonraki Aylar</span>
+                                        </div>
+                                        <div className="text-right">
+                                            {summary.isDiscountApplied && (
+                                                <div className="text-xs text-gray-500 line-through font-bold block">{format(summary.payLaterGross)}</div>
+                                            )}
+                                            <div className={`text-xl font-bold ${summary.isDiscountApplied ? 'text-green-400' : 'text-white'}`}>
+                                                {format(summary.payLater)} <span className={`text-xs font-normal ${summary.isDiscountApplied ? 'text-green-400/70' : 'text-gray-500'}`}>/ay</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {summary.isDiscountApplied && (
+                                    <div className="mt-4 flex items-center gap-2 justify-center text-xs text-green-400 font-bold bg-green-500/10 py-2 rounded-lg border border-green-500/20">
+                                        <Gift className="w-4 h-4" /> 3'lü Paket İndirimi Uygulandı!
+                                    </div>
+                                )}
+
+                                <button onClick={handleSendOffer} className="w-full mt-6 bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-500 hover:to-purple-500 font-black py-5 rounded-2xl transition-all shadow-xl shadow-blue-500/20 flex items-center justify-center gap-3 active:scale-95 text-lg">
+                                    Bu Paketi Oluştur <ArrowRight className="w-5 h-5" />
+                                </button>
+                                <p className="text-[10px] text-gray-600 text-center mt-5 font-bold uppercase tracking-widest">Reklam bütçeleri direkt platforma ödenir.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            return (
+                <div className="min-h-screen">
+                    <nav className="border-b border-white/5 bg-black/20 backdrop-blur-xl sticky top-0 z-50">
+                        <div className="container mx-auto px-6 h-20 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center text-white font-black shadow-lg shadow-blue-500/20">M</div>
+                                <div className="leading-tight">
+                                    <h1 className="font-sans font-black text-xl tracking-tighter uppercase">MHB Agency</h1>
+                                </div>
+                            </div>
+                            <div className="text-xs font-bold text-gray-500 uppercase tracking-widest hidden md:block">Dijital Performans Hesaplayıcı</div>
+                        </div>
+                    </nav>
+
+                    <main className="py-16 md:py-24 relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[100px] pointer-events-none"></div>
+                        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[100px] pointer-events-none"></div>
+
+                        <div className="container mx-auto px-6 relative z-10">
+                            <div className="text-center mb-16">
+                                <span className="text-green-400 text-xs font-bold tracking-widest uppercase mb-2 block animate-fade-in">İndirim Algoritması Aktif</span>
+                                <h2 className="text-4xl md:text-6xl font-black text-white mb-6 tracking-tight">Akıllı Fiyat Robotu</h2>
+                                <p className="text-gray-400 max-w-2xl mx-auto text-lg leading-relaxed font-light">
+                                    Kendi paketinizi oluşturun. Eğer <span className="text-blue-400 font-bold">Web</span> + <span className="text-purple-400 font-bold">SMM</span> + <span className="text-yellow-400 font-bold">Ads</span> hizmetlerinin üçünü de seçerseniz, toplam tutarda 
+                                    <span className="inline-block bg-white text-black px-2 mx-1 rounded font-bold rotate-[-2deg] shadow-lg shadow-white/20">%20 İNDİRİM</span> uygulanır.
+                                </p>
+                            </div>
+                            <PriceRobot />
+                        </div>
+                    </main>
+
+                    <footer className="border-t border-white/5 py-10 bg-black/40 text-center">
+                        <p className="text-gray-600 text-xs font-bold uppercase tracking-widest">© 2025 MHB Agency. Tüm hakları saklıdır.</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
